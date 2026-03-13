@@ -1,0 +1,178 @@
+/* Created: 2026-03-10 14:29 */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #1e1e2e;
+  --surface: #181825;
+  --overlay: #313244;
+  --text:    #cdd6f4;
+  --subtext: #a6adc8;
+  --accent:  #89b4fa;
+  --accent2: #74c7ec;
+  --green:   #a6e3a1;
+  --red:     #f38ba8;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px;
+}
+
+h1 {
+  font-size: 1.6rem;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: 0.9rem;
+  color: var(--subtext);
+  margin-bottom: 28px;
+}
+
+/* ── Layout ── */
+.main {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ── Canvas Panel ── */
+.canvas-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.canvas-wrapper {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: crosshair;
+  line-height: 0;
+}
+
+canvas {
+  display: block;
+  background: #11111b;
+  touch-action: none;
+}
+
+.btn-row {
+  display: flex;
+  gap: 12px;
+}
+
+button {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+button:hover { opacity: 0.85; }
+
+#btn-recognize { background: var(--accent);  color: #1e1e2e; }
+#btn-clear     { background: var(--overlay); color: var(--text); }
+
+/* ── Result Panel ── */
+.result-panel {
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.result-box {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.result-box .label {
+  font-size: 0.85rem;
+  color: var(--subtext);
+  margin-bottom: 8px;
+}
+
+#result-digit {
+  font-size: 5rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+#result-confidence {
+  font-size: 0.9rem;
+  color: var(--subtext);
+  margin-top: 8px;
+}
+
+/* ── Probability Bars ── */
+.prob-box {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+
+.prob-box .label {
+  font-size: 0.85rem;
+  color: var(--subtext);
+  margin-bottom: 12px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+}
+
+.bar-row .digit-label {
+  width: 14px;
+  text-align: right;
+  color: var(--subtext);
+}
+
+.bar-bg {
+  flex: 1;
+  height: 12px;
+  background: var(--overlay);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--overlay);
+  border-radius: 4px;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.bar-row .pct {
+  width: 40px;
+  text-align: right;
+  color: var(--subtext);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--subtext);
+  text-align: center;
+  margin-top: 8px;
+}

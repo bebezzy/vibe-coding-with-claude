@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 일기</title>
+
+  <!-- Google Fonts: Nanum Myeongjo (본문), Noto Sans KR (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       CSS 커스텀 프로퍼티 (디자인 토큰)
+    ========================================================= */
+    :root {
+      /* 색상 */
+      --color-bg:            #faf7f2;
+      --color-bg-card:       #fffdf8;
+      --color-bg-note:       #fdf9f0;
+      --color-border:        #e8e0d0;
+      --color-border-light:  #f0ead8;
+      --color-text-primary:  #3d3530;
+      --color-text-secondary:#8a7f74;
+      --color-text-muted:    #b5ac9e;
+      --color-accent:        #c9956b;
+      --color-accent-hover:  #b8825a;
+      --color-accent-light:  #f5e8d8;
+      --color-empathy-bg:    #f0ebe0;
+      --color-affirmation-bg:#e8f4f0;
+      --color-affirmation-border: #9ecfbf;
+      --color-error-bg:      #fdf0ee;
+      --color-error-border:  #e8b4ac;
+      --color-error-text:    #9b4a3f;
+      --color-history-bg:    #fdfaf5;
+      --color-line:          #e8dfd0;
+
+      /* 타이포그래피 */
+      --font-serif:    'Nanum Myeongjo', 'Georgia', serif;
+      --font-sans:     'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+
+      /* 간격 */
+      --space-xs:  0.25rem;
+      --space-sm:  0.5rem;
+      --space-md:  1rem;
+      --space-lg:  1.5rem;
+      --space-xl:  2rem;
+      --space-2xl: 3rem;
+
+      /* 모서리 */
+      --radius-sm:  6px;
+      --radius-md:  12px;
+      --radius-lg:  18px;
+
+      /* 그림자 */
+      --shadow-sm:  0 1px 4px rgba(61, 53, 48, 0.06);
+      --shadow-md:  0 4px 16px rgba(61, 53, 48, 0.10);
+      --shadow-lg:  0 8px 32px rgba(61, 53, 48, 0.12);
+
+      /* 전환 */
+      --transition-fast:   150ms ease;
+      --transition-normal: 250ms ease;
+      /* NOTE: transition-slow은 animation 단축 속성에 직접 사용하지 않음.
+               animation 속기에서 cubic-bezier 포함 문자열을 변수로 넣으면
+               파싱 실패가 발생할 수 있으므로 애니메이션에는 별도 값을 사용. */
+      --transition-slow:   400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* =========================================================
+       리셋 & 기본 설정
+    ========================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--color-text-primary);
+      background-color: var(--color-bg);
+      min-height: 100vh;
+      /* 미세한 종이 질감 */
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(201, 149, 107, 0.06) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 100%, rgba(158, 207, 191, 0.06) 0%, transparent 60%);
+    }
+
+    /* 감소 모션 접근성 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* =========================================================
+       레이아웃
+    ========================================================= */
+    .page-wrapper {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-md) var(--space-2xl);
+    }
+
+    /* =========================================================
+       헤더
+    ========================================================= */
+    .site-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--color-border-light);
+    }
+
+    .site-header__title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      font-weight: 800;
+      color: var(--color-text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .site-header__title .icon {
+      display: inline-block;
+      margin-right: var(--space-sm);
+      font-style: normal;
+      vertical-align: -0.05em;
+    }
+
+    .site-header__date {
+      margin-top: var(--space-xs);
+      font-family: var(--font-serif);
+      font-size: 0.9rem;
+      color: var(--color-text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    /* =========================================================
+       노트 카드 (입력 영역)
+    ========================================================= */
+    .note-card {
+      background-color: var(--color-bg-note);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-lg);
+      /* 노트 줄 배경 */
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent calc(2rem - 1px),
+        var(--color-line) calc(2rem - 1px),
+        var(--color-line) 2rem
+      );
+      background-size: 100% 2rem;
+      background-position: 0 calc(var(--space-xl) + 1.7rem);
+    }
+
+    /* =========================================================
+       텍스트에어리아
+    ========================================================= */
+    .diary-input-wrap {
+      position: relative;
+    }
+
+    .diary-label {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 0.85rem;
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-sm);
+      letter-spacing: 0.04em;
+    }
+
+    .diary-textarea {
+      width: 100%;
+      min-height: 5rem;
+      max-height: 10rem;
+      padding: var(--space-sm) var(--space-sm);
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 2rem;          /* 노트 줄에 맞춤 */
+      color: var(--color-text-primary);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      outline: none;
+      resize: none;
+      overflow: hidden;
+      transition: border-color var(--transition-normal);
+    }
+
+    .diary-textarea::placeholder {
+      color: var(--color-text-muted);
+      font-style: italic;
+    }
+
+    .diary-textarea:focus {
+      border-bottom-color: var(--color-accent);
+    }
+
+    /* =========================================================
+       분석 버튼
+    ========================================================= */
+    .analyze-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      width: 100%;
+      margin-top: var(--space-lg);
+      padding: 0.75rem var(--space-lg);
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fffdf8;
+      background-color: var(--color-accent);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(201, 149, 107, 0.35);
+      transition:
+        background-color var(--transition-normal),
+        box-shadow var(--transition-normal),
+        transform var(--transition-fast);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .analyze-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background var(--transition-fast);
+    }
+
+    .analyze-btn:hover {
+      background-color: var(--color-accent-hover);
+      box-shadow: 0 4px 14px rgba(201, 149, 107, 0.45);
+    }
+
+    .analyze-btn:hover::after {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .analyze-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 4px rgba(201, 149, 107, 0.30);
+    }
+
+    .analyze-btn:focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: 3px;
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .analyze-btn__icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    /* =========================================================
+       서버 API 키 상태 표시
+    ========================================================= */
+    .settings-section {
+      margin-bottom: var(--space-lg);
+    }
+
+    .server-api-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border-light);
+      border-radius: var(--radius-md);
+    }
+
+    .server-api-status__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      background-color: #4a9e87;
+      color: #fff;
+      border-radius: 50%;
+      font-size: 0.65rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .settings-hint {
+      margin-top: var(--space-sm);
+      font-size: 0.76rem;
+      color: var(--color-text-muted);
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       로딩 상태
+    ========================================================= */
+    .loading-area {
+      display: none;
+      text-align: center;
+      padding: var(--space-xl) 0;
+    }
+
+    .loading-area.is-visible {
+      display: block;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--color-border);
+      border-top-color: var(--color-accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: var(--space-sm);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-family: var(--font-serif);
+      font-size: 0.95rem;
+      color: var(--color-text-secondary);
+      animation: pulse-text 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse-text {
+      0%, 100% { opacity: 0.5; }
+      50%       { opacity: 1; }
+    }
+
+    /* =========================================================
+       에러 메시지
+    ========================================================= */
+    .error-box {
+      display: none;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background-color: var(--color-error-bg);
+      border: 1px solid var(--color-error-border);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .error-box.is-visible {
+      display: flex;
+      animation: fade-in-down 0.4s ease both;
+    }
+
+    .error-box__icon {
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .error-box__message {
+      font-size: 0.88rem;
+      color: var(--color-error-text);
+      line-height: 1.6;
+    }
+
+    /* =========================================================
+       결과 영역
+       Fix: display:none 상태에서 opacity:0 초기값을 두지 않고,
+            is-visible 클래스에서 opacity:1 을 명시하여 애니메이션
+            종료 후 fill-mode:both 에 의존하지 않아도 보이도록 수정.
+    ========================================================= */
+    .result-section {
+      display: none;
+    }
+
+    .result-section.is-visible {
+      display: block;
+      opacity: 1;
+      /* animation 단축 속성에서 cubic-bezier가 포함된 CSS 변수를 사용하면
+         일부 파서에서 timing-function과 delay 파싱이 혼동될 수 있으므로
+         명시적 값으로 작성. */
+      animation: fade-slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes fade-slide-up {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fade-in-down {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 감정 카드 */
+    .emotion-card {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .emotion-card__emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .emotion-card__body {
+      flex: 1;
+    }
+
+    .emotion-card__label-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .emotion-card__label {
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+    }
+
+    .emotion-card__tag {
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+      background-color: var(--color-accent-light);
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .emotion-card__intensity-label {
+      margin-top: var(--space-xs);
+      font-size: 0.78rem;
+      color: var(--color-text-muted);
+      margin-bottom: 4px;
+    }
+
+    .intensity-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .intensity-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--color-border);
+      transition: background-color var(--transition-normal);
+    }
+
+    .intensity-dot.is-filled {
+      background-color: var(--color-accent);
+    }
+
+    /* 공감 메시지 박스 */
+    .empathy-box {
+      background-color: var(--color-empathy-bg);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg) var(--space-xl);
+      margin-bottom: var(--space-md);
+      position: relative;
+    }
+
+    .empathy-box::before {
+      content: '\201C';  /* 좌 큰따옴표 */
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-md);
+      font-family: 'Georgia', serif;
+      font-size: 3rem;
+      line-height: 1;
+      color: var(--color-accent);
+      opacity: 0.35;
+    }
+
+    .empathy-box__text {
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      color: var(--color-text-primary);
+      line-height: 1.9;
+      padding-top: var(--space-sm);
+    }
+
+    /* 확언 박스 */
+    .affirmation-box {
+      background-color: var(--color-affirmation-bg);
+      border-left: 3px solid var(--color-affirmation-border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: var(--space-md) var(--space-lg);
+      margin-bottom: var(--space-xl);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .affirmation-box__icon {
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .affirmation-box__text {
+      font-family: var(--font-serif);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #3a7a6a;
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       히스토리 섹션
+    ========================================================= */
+    .history-section {
+      margin-top: var(--space-2xl);
+    }
+
+    .history-section__header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--color-border-light);
+    }
+
+    .history-section__title {
+      font-family: var(--font-serif);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--color-text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .history-section__count {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      background-color: var(--color-border-light);
+      padding: 1px 8px;
+      border-radius: 20px;
+    }
+
+    .history-clear-btn {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      transition: color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .history-clear-btn:hover {
+      color: var(--color-error-text);
+      background-color: var(--color-error-bg);
+    }
+
+    .history-clear-btn:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background-color: var(--color-history-bg);
+      border: 1px solid var(--color-border-light);
+      border-radius: var(--radius-md);
+      transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+      /* Fix: var(--transition-slow) 대신 명시적 cubic-bezier 사용 */
+      animation: fade-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .history-item:hover {
+      box-shadow: var(--shadow-sm);
+      border-color: var(--color-border);
+    }
+
+    .history-item__emoji {
+      font-size: 1.3rem;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    .history-item__body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-item__text {
+      font-family: var(--font-serif);
+      font-size: 0.9rem;
+      color: var(--color-text-primary);
+      line-height: 1.5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item__meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: 3px;
+    }
+
+    .history-item__time {
+      font-size: 0.72rem;
+      color: var(--color-text-muted);
+    }
+
+    .history-item__emotion {
+      font-size: 0.72rem;
+      color: var(--color-text-secondary);
+      background-color: var(--color-accent-light);
+      padding: 1px 7px;
+      border-radius: 20px;
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: var(--space-xl) 0;
+      font-family: var(--font-serif);
+      font-size: 0.9rem;
+      color: var(--color-text-muted);
+      font-style: italic;
+    }
+
+    /* =========================================================
+       반응형
+    ========================================================= */
+    @media (max-width: 480px) {
+      .page-wrapper {
+        padding: var(--space-lg) var(--space-sm) var(--space-2xl);
+      }
+
+      .note-card {
+        padding: var(--space-lg);
+      }
+
+      .emotion-card {
+        padding: var(--space-md);
+        gap: var(--space-sm);
+      }
+
+      .emotion-card__emoji {
+        font-size: 2.2rem;
+      }
+
+      .empathy-box {
+        padding: var(--space-md) var(--space-lg);
+      }
+    }
+
+    /* =========================================================
+       포커스 가시성 (전역)
+    ========================================================= */
+    :focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-wrapper">
+
+    <!-- =====================================================
+         헤더
+    ====================================================== -->
+    <header class="site-header" role="banner">
+      <h1 class="site-header__title">
+        <i class="icon" aria-hidden="true">📔</i>오늘의 일기
+      </h1>
+      <p class="site-header__date" id="today-date" aria-label="오늘 날짜"></p>
+    </header>
+
+    <!-- =====================================================
+         일기 입력 카드
+    ====================================================== -->
+    <main id="main-content">
+      <section aria-label="일기 입력">
+        <div class="note-card">
+          <div class="diary-input-wrap">
+            <label class="diary-label" for="diary-textarea">오늘 있었던 일</label>
+            <textarea
+              id="diary-textarea"
+              class="diary-textarea"
+              placeholder="오늘 어떤 일이 있었나요? 한 줄로 적어보세요..."
+              rows="2"
+              maxlength="500"
+              aria-describedby="diary-hint"
+            ></textarea>
+          </div>
+
+          <p id="diary-hint" class="settings-hint" style="margin-top: var(--space-sm);">
+            최대 500자까지 입력할 수 있습니다.
+          </p>
+
+          <button
+            id="analyze-btn"
+            class="analyze-btn"
+            type="button"
+            aria-label="일기 감정 분석하기"
+          >
+            <span class="analyze-btn__icon" aria-hidden="true">✨</span>
+            <span>마음 읽기</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           API 키 상태 (서버 사이드)
+      ====================================================== -->
+      <section class="settings-section" aria-label="API 키 상태">
+        <div class="server-api-status" role="status">
+          <span class="server-api-status__badge" aria-hidden="true">✓</span>
+          <span>API 키가 서버에 설정되어 있습니다</span>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           에러 박스
+      ====================================================== -->
+      <div
+        id="error-box"
+        class="error-box"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+      >
+        <span class="error-box__icon" aria-hidden="true">⚠️</span>
+        <p id="error-message" class="error-box__message"></p>
+      </div>
+
+      <!-- =====================================================
+           로딩 상태
+      ====================================================== -->
+      <div
+        id="loading-area"
+        class="loading-area"
+        role="status"
+        aria-live="polite"
+        aria-label="감정 분석 중"
+      >
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p class="loading-text">마음을 읽고 있어요...</p>
+      </div>
+
+      <!-- =====================================================
+           감정 분석 결과
+      ====================================================== -->
+      <section
+        id="result-section"
+        class="result-section"
+        aria-label="감정 분석 결과"
+        aria-live="polite"
+      >
+        <!-- 감정 카드 -->
+        <div class="emotion-card" role="region" aria-label="감정 카드">
+          <span id="result-emoji" class="emotion-card__emoji" aria-hidden="true"></span>
+          <div class="emotion-card__body">
+            <div class="emotion-card__label-row">
+              <span id="result-emotion-label" class="emotion-card__label"></span>
+              <span class="emotion-card__tag">오늘의 감정</span>
+            </div>
+            <p class="emotion-card__intensity-label">감정 강도</p>
+            <div
+              id="intensity-dots"
+              class="intensity-dots"
+              role="meter"
+              aria-label="감정 강도"
+              aria-valuemin="1"
+              aria-valuemax="5"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 공감 메시지 -->
+        <div class="empathy-box" role="region" aria-label="공감 메시지">
+          <p id="result-empathy" class="empathy-box__text"></p>
+        </div>
+
+        <!-- 확언 메시지 -->
+        <div class="affirmation-box" role="region" aria-label="오늘의 확언">
+          <span class="affirmation-box__icon" aria-hidden="true">🌿</span>
+          <p id="result-affirmation" class="affirmation-box__text"></p>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           히스토리
+      ====================================================== -->
+      <section class="history-section" aria-label="오늘의 일기 기록">
+        <div class="history-section__header">
+          <h2 class="history-section__title">오늘의 기록</h2>
+          <span id="history-count" class="history-section__count">0</span>
+          <button
+            id="history-clear-btn"
+            class="history-clear-btn"
+            type="button"
+            aria-label="오늘 기록 모두 삭제"
+          >모두 지우기</button>
+        </div>
+        <ul id="history-list" class="history-list" aria-label="작성한 일기 목록">
+          <!-- 동적으로 렌더링됩니다 -->
+        </ul>
+      </section>
+    </main>
+
+  </div><!-- /.page-wrapper -->
+
+  <!-- =====================================================
+       인라인 JavaScript
+       (api.js 로직 + UI 로직 완전 통합)
+  ====================================================== -->
+  <script>
+    /* ===========================================================
+       API 클라이언트 — 서버 프록시(/api/analyze) 호출
+       API 키는 server.js 에서 관리하며 브라우저에 노출되지 않습니다.
+    =========================================================== */
+
+    /**
+     * HTTP 에러 응답을 사용자 친화적 에러로 변환합니다.
+     * 서버가 { error: string } 형식으로 메시지를 반환하므로 그것을 우선 사용합니다.
+     * @param {number} status
+     * @param {object|null} body  - 서버 에러 응답 JSON
+     * @returns {Error}
+     */
+    function classifyServerError(status, body) {
+      const serverMessage = body?.error ?? "";
+      if (serverMessage) return new Error(serverMessage);
+      switch (status) {
+        case 401: return new Error("API 키가 유효하지 않습니다. 서버 설정을 확인해 주세요.");
+        case 402: return new Error("OpenRouter 크레딧이 부족합니다. 충전 후 다시 시도해 주세요.");
+        case 429: return new Error("요청 한도(Rate Limit)에 도달했습니다. 잠시 후 다시 시도해 주세요.");
+        case 503: return new Error("현재 모델 서버가 일시적으로 사용 불가 상태입니다. 잠시 후 다시 시도해 주세요.");
+        default:  return new Error(`서버 오류가 발생했습니다. (HTTP ${status})`);
+      }
+    }
+
+    /**
+     * 일기 텍스트를 서버 프록시(/api/analyze)를 통해 분석하여 감정 정보와 공감 메시지를 반환합니다.
+     * 서버는 { emotion, emotionEmoji, intensity, empathyMessage, affirmation } flat JSON을 반환합니다.
+     *
+     * @param {string} diaryText - 사용자가 입력한 오늘의 일기
+     * @returns {Promise<{emotion: string, emotionEmoji: string, intensity: number, empathyMessage: string, affirmation: string}>}
+     */
+    async function analyzeDiaryEntry(diaryText) {
+      // ── 입력 검증 ────────────────────────────────────────────
+      if (!diaryText || typeof diaryText !== "string" || diaryText.trim() === "") {
+        throw new Error("일기 내용이 비어 있습니다. 오늘 있었던 일을 입력해 주세요.");
+      }
+
+      // ── HTTP 요청 (서버 프록시) ───────────────────────────────
+      let response;
+      try {
+        response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ diaryText: diaryText.trim() }),
+        });
+      } catch (networkError) {
+        throw new Error(
+          `네트워크 오류가 발생했습니다. 서버가 실행 중인지 확인해 주세요. (${networkError.message})`
+        );
+      }
+
+      // ── HTTP 에러 처리 ────────────────────────────────────────
+      if (!response.ok) {
+        let errorBody = null;
+        try { errorBody = await response.json(); } catch { /* noop */ }
+        throw classifyServerError(response.status, errorBody);
+      }
+
+      // ── 응답 파싱 ─────────────────────────────────────────────
+      // 서버(/api/analyze)는 이미 검증된 flat JSON을 반환합니다:
+      // { emotion, emotionEmoji, intensity, empathyMessage, affirmation }
+      // OpenRouter의 choices[0].message.content 파싱은 서버(server.js)에서 처리됩니다.
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("서버 응답을 JSON으로 파싱하는 데 실패했습니다.");
+      }
+
+      return {
+        emotion:        result.emotion,
+        emotionEmoji:   result.emotionEmoji,
+        intensity:      result.intensity,
+        empathyMessage: result.empathyMessage,
+        affirmation:    result.affirmation,
+      };
+    }
+
+    /* ===========================================================
+       XSS 방어 유틸리티
+       Fix: escapeHtml 을 모든 동적 텍스트 삽입에 적용
+    =========================================================== */
+    /**
+     * HTML 특수문자를 이스케이프합니다. (XSS 방지)
+     * innerHTML 에 삽입되는 모든 동적 문자열에 사용해야 합니다.
+     * @param {string} str
+     * @returns {string}
+     */
+    function escapeHtml(str) {
+      if (typeof str !== "string") return "";
+      return str
+        .replace(/&/g,  "&amp;")
+        .replace(/</g,  "&lt;")
+        .replace(/>/g,  "&gt;")
+        .replace(/"/g,  "&quot;")
+        .replace(/'/g,  "&#039;");
+    }
+
+    /* ===========================================================
+       UI 상태 함수들
+    =========================================================== */
+
+    /** 로딩 상태를 표시합니다. */
+    function showLoading() {
+      document.getElementById("loading-area").classList.add("is-visible");
+      document.getElementById("result-section").classList.remove("is-visible");
+      document.getElementById("error-box").classList.remove("is-visible");
+      document.getElementById("analyze-btn").disabled = true;
+    }
+
+    /** 로딩 상태를 숨깁니다. */
+    function hideLoading() {
+      document.getElementById("loading-area").classList.remove("is-visible");
+      document.getElementById("analyze-btn").disabled = false;
+    }
+
+    /**
+     * 에러 메시지를 표시합니다.
+     * @param {string} message
+     */
+    function showError(message) {
+      const box = document.getElementById("error-box");
+      // textContent 사용: 에러 메시지에 HTML 삽입을 허용하지 않음
+      document.getElementById("error-message").textContent = message;
+      box.classList.add("is-visible");
+    }
+
+    /**
+     * 감정 분석 결과를 화면에 표시합니다.
+     * @param {{ emotion, emotionEmoji, intensity, empathyMessage, affirmation }} data
+     */
+    function displayResult(data) {
+      // textContent 사용: API 응답 데이터를 안전하게 삽입
+      document.getElementById("result-emoji").textContent          = data.emotionEmoji;
+      document.getElementById("result-emotion-label").textContent  = data.emotion;
+
+      // 감정 강도 점
+      const dotsContainer = document.getElementById("intensity-dots");
+      dotsContainer.innerHTML = "";
+      dotsContainer.setAttribute("aria-valuenow", data.intensity);
+      dotsContainer.setAttribute("aria-label",    `감정 강도 ${data.intensity}/5`);
+      for (let i = 1; i <= 5; i++) {
+        const dot = document.createElement("span");
+        dot.className = "intensity-dot" + (i <= data.intensity ? " is-filled" : "");
+        dotsContainer.appendChild(dot);
+      }
+
+      // textContent 사용: API 응답 데이터를 안전하게 삽입
+      document.getElementById("result-empathy").textContent     = data.empathyMessage;
+      document.getElementById("result-affirmation").textContent = data.affirmation;
+
+      // 결과 섹션 표시 (애니메이션 재실행을 위해 클래스 토글)
+      const section = document.getElementById("result-section");
+      section.classList.remove("is-visible");
+      void section.offsetWidth; // 레이아웃 재계산 트리거
+      section.classList.add("is-visible");
+
+      // 결과 영역으로 부드럽게 스크롤
+      setTimeout(() => {
+        section.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 80);
+    }
+
+    /* ===========================================================
+       히스토리 관리
+    =========================================================== */
+    const HISTORY_KEY = "diary_history";
+    const TODAY_KEY   = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveHistory(history) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      } catch { /* 스토리지 용량 초과 등 무시 */ }
+    }
+
+    function addHistoryEntry(diaryText, analysisResult) {
+      const history = loadHistory();
+      if (!history[TODAY_KEY]) history[TODAY_KEY] = [];
+
+      history[TODAY_KEY].unshift({
+        id:      Date.now(),
+        time:    new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+        text:    diaryText.trim(),
+        emotion: analysisResult.emotion,
+        emoji:   analysisResult.emotionEmoji,
+      });
+
+      // 오늘 기록은 최대 20개
+      if (history[TODAY_KEY].length > 20) history[TODAY_KEY].length = 20;
+
+      saveHistory(history);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history  = loadHistory();
+      const entries  = history[TODAY_KEY] || [];
+      const list     = document.getElementById("history-list");
+      const countEl  = document.getElementById("history-count");
+
+      countEl.textContent = entries.length;
+
+      // 목록 초기화
+      list.innerHTML = "";
+
+      if (entries.length === 0) {
+        // Fix: innerHTML 대신 textContent로 빈 메시지를 생성하여
+        //      DOM 참조 혼동 없이 명확하게 처리
+        const emptyLi = document.createElement("li");
+        emptyLi.className   = "history-empty";
+        emptyLi.textContent = "아직 작성한 일기가 없어요.";
+        list.appendChild(emptyLi);
+        return;
+      }
+
+      entries.forEach((entry) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+
+        // Fix: entry.emoji, entry.time 도 escapeHtml 적용 (XSS 방지)
+        // API 응답으로 반환된 이모지나 시간 문자열에 악의적 HTML이 삽입될 경우를 방어
+        li.innerHTML = `
+          <span class="history-item__emoji" aria-hidden="true">${escapeHtml(entry.emoji)}</span>
+          <div class="history-item__body">
+            <p class="history-item__text" title="${escapeHtml(entry.text)}">${escapeHtml(entry.text)}</p>
+            <div class="history-item__meta">
+              <time class="history-item__time">${escapeHtml(entry.time)}</time>
+              <span class="history-item__emotion">${escapeHtml(entry.emotion)}</span>
+            </div>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    /* ===========================================================
+       날짜 표시
+    =========================================================== */
+    function renderDate() {
+      const now  = new Date();
+      const days = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+      const y    = now.getFullYear();
+      const m    = now.getMonth() + 1;
+      const d    = now.getDate();
+      const day  = days[now.getDay()];
+      document.getElementById("today-date").textContent =
+        `${y}년 ${m}월 ${d}일 ${day}`;
+    }
+
+    /* ===========================================================
+       textarea 자동 높이 조절
+    =========================================================== */
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    }
+
+    /* ===========================================================
+       메인 분석 핸들러
+    =========================================================== */
+    async function handleAnalyze() {
+      const diaryText = document.getElementById("diary-textarea").value.trim();
+
+      // 에러 초기화
+      document.getElementById("error-box").classList.remove("is-visible");
+
+      // 빈 입력 체크
+      if (!diaryText) {
+        showError("오늘 있었던 일을 한 줄로 적어주세요.");
+        document.getElementById("diary-textarea").focus();
+        return;
+      }
+
+      showLoading();
+
+      try {
+        const result = await analyzeDiaryEntry(diaryText);
+        hideLoading();
+        displayResult(result);
+        addHistoryEntry(diaryText, result);
+        // 입력 초기화
+        const textarea = document.getElementById("diary-textarea");
+        textarea.value = "";
+        autoResize(textarea);
+      } catch (err) {
+        hideLoading();
+        showError(err.message);
+      }
+    }
+
+    /* ===========================================================
+       이벤트 바인딩 (DOMContentLoaded)
+    =========================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      renderDate();
+      renderHistory();
+
+      // textarea 자동 높이
+      const textarea = document.getElementById("diary-textarea");
+      textarea.addEventListener("input", () => autoResize(textarea));
+
+      // 분석 버튼
+      document.getElementById("analyze-btn").addEventListener("click", handleAnalyze);
+
+      // Enter 키 (Shift+Enter: 줄 바꿈, Enter 단독: 분석)
+      textarea.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          handleAnalyze();
+        }
+      });
+
+      // 히스토리 지우기
+      document.getElementById("history-clear-btn").addEventListener("click", () => {
+        if (!confirm("오늘의 기록을 모두 삭제할까요?")) return;
+        const history = loadHistory();
+        delete history[TODAY_KEY];
+        saveHistory(history);
+        renderHistory();
+      });
+    });
+  </script>
+</body>
+</html>

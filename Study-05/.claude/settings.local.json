@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"D:\\\\dev\\\\workspace\\\\vibeCoding\\\\Study-05\" -name \"*.md\" -o -name \"*.json\" -o -name \"*.yml\" 2>/dev/null | head -30)"
+    ]
+  }
+}

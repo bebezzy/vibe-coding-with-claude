@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🧠 상식 퀴즈</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <!-- Section 1: Home -->
+  <section id="screen-home" class="screen">
+    <div class="container">
+      <h1>🧠 상식 퀴즈</h1>
+      <p>당신의 상식을 테스트해보세요!</p>
+      <div id="home-best-score"></div>
+      <button id="btn-start" class="btn-primary">게임 시작</button>
+      <button id="btn-leaderboard" class="btn-secondary">🏆 순위표 보기</button>
+    </div>
+  </section>
+
+  <!-- Section 2: Category -->
+  <section id="screen-category" class="screen">
+    <div class="container">
+      <h2>카테고리를 선택하세요</h2>
+      <div class="category-grid">
+        <button class="category-card cat-한국사" data-category="한국사">
+          <span class="cat-icon">🏛</span>
+          <span class="cat-name">한국사</span>
+        </button>
+        <button class="category-card cat-과학" data-category="과학">
+          <span class="cat-icon">🔬</span>
+          <span class="cat-name">과학</span>
+        </button>
+        <button class="category-card cat-지리" data-category="지리">
+          <span class="cat-icon">🌍</span>
+          <span class="cat-name">지리</span>
+        </button>
+        <button class="category-card cat-일반상식" data-category="일반상식">
+          <span class="cat-icon">💡</span>
+          <span class="cat-name">일반상식</span>
+        </button>
+      </div>
+      <button id="btn-all" class="btn-primary">전체 40문제 랜덤</button>
+      <button id="btn-back-home" class="btn-secondary">← 뒤로</button>
+    </div>
+  </section>
+
+  <!-- Section 3: Quiz -->
+  <section id="screen-quiz" class="screen">
+    <div class="container">
+      <div id="progress-bar-wrap">
+        <div id="progress-bar"></div>
+      </div>
+      <div id="progress-text"></div>
+      <span id="category-badge"></span>
+      <h2 id="question-text"></h2>
+      <div id="options-wrap"></div>
+      <div id="feedback-box" class="hidden"></div>
+      <button id="btn-next" class="btn-primary hidden">다음 문제</button>
+    </div>
+  </section>
+
+  <!-- Section 4: Result -->
+  <section id="screen-result" class="screen">
+    <div class="container">
+      <div id="result-score"></div>
+      <div id="result-grade"></div>
+      <div id="result-correct"></div>
+      <div id="category-breakdown"></div>
+      <input id="nickname-input" type="text" maxlength="10" placeholder="닉네임 입력 (2~10자)">
+      <button id="btn-save-score" class="btn-primary">저장 &amp; 순위표 보기</button>
+      <button id="btn-retry" class="btn-secondary">다시 하기</button>
+    </div>
+  </section>
+
+  <!-- Section 5: Leaderboard -->
+  <section id="screen-leaderboard" class="screen">
+    <div class="container">
+      <h2>🏆 순위표</h2>
+      <div id="leaderboard-list"></div>
+      <button id="btn-home" class="btn-primary">홈으로</button>
+      <button id="btn-play-again" class="btn-secondary">다시 도전</button>
+    </div>
+  </section>
+
+</body>
+</html>

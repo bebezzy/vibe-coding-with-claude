@@ -1,0 +1,58 @@
+<!-- Created: 2026-03-10 14:29 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handwritten Digit Recognizer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <h1>Handwritten Digit Recognizer</h1>
+  <p class="subtitle">Draw a digit (0–9) on the canvas, then click Recognize.</p>
+
+  <div class="main">
+
+    <!-- Canvas Panel -->
+    <div class="canvas-panel">
+      <div class="canvas-wrapper">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div class="btn-row">
+        <button id="btn-recognize">Recognize</button>
+        <button id="btn-clear">Clear</button>
+      </div>
+      <p class="hint">Draw large and thick for best accuracy.</p>
+    </div>
+
+    <!-- Result Panel -->
+    <div class="result-panel">
+
+      <div class="result-box">
+        <div class="label">Prediction</div>
+        <div id="result-digit">—</div>
+        <div id="result-confidence"></div>
+      </div>
+
+      <div class="prob-box">
+        <div class="label">Class Probabilities</div>
+        <!-- Bars for 0–9 -->
+        <div class="bar-row"><span class="digit-label">0</span><div class="bar-bg"><div class="bar-fill" id="bar-0"></div></div><span class="pct" id="pct-0">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">1</span><div class="bar-bg"><div class="bar-fill" id="bar-1"></div></div><span class="pct" id="pct-1">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">2</span><div class="bar-bg"><div class="bar-fill" id="bar-2"></div></div><span class="pct" id="pct-2">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">3</span><div class="bar-bg"><div class="bar-fill" id="bar-3"></div></div><span class="pct" id="pct-3">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">4</span><div class="bar-bg"><div class="bar-fill" id="bar-4"></div></div><span class="pct" id="pct-4">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">5</span><div class="bar-bg"><div class="bar-fill" id="bar-5"></div></div><span class="pct" id="pct-5">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">6</span><div class="bar-bg"><div class="bar-fill" id="bar-6"></div></div><span class="pct" id="pct-6">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">7</span><div class="bar-bg"><div class="bar-fill" id="bar-7"></div></div><span class="pct" id="pct-7">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">8</span><div class="bar-bg"><div class="bar-fill" id="bar-8"></div></div><span class="pct" id="pct-8">0.0%</span></div>
+        <div class="bar-row"><span class="digit-label">9</span><div class="bar-bg"><div class="bar-fill" id="bar-9"></div></div><span class="pct" id="pct-9">0.0%</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

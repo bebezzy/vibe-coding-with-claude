@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF AI 요약기</title>
+
+  <style>
+    /* =========================================================
+       CSS 커스텀 프로퍼티 (디자인 토큰)
+    ========================================================= */
+    :root {
+      /* 메인 색상 */
+      --color-primary:        #4f46e5;
+      --color-primary-hover:  #4338ca;
+      --color-primary-light:  #eef2ff;
+      --color-primary-border: #c7d2fe;
+
+      /* 상태 색상 */
+      --color-success:        #10b981;
+      --color-success-light:  #d1fae5;
+      --color-warning:        #f59e0b;
+      --color-warning-light:  #fef3c7;
+      --color-error:          #ef4444;
+      --color-error-light:    #fef2f2;
+      --color-error-border:   #fca5a5;
+
+      /* 텍스트 */
+      --color-text-primary:   #1e293b;
+      --color-text-secondary: #64748b;
+      --color-text-muted:     #94a3b8;
+
+      /* 배경 / 테두리 */
+      --color-bg:             #f8fafc;
+      --color-bg-card:        #ffffff;
+      --color-border:         #e2e8f0;
+      --color-border-dashed:  #cbd5e1;
+
+      /* 타이포그래피 */
+      --font-base: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+      /* 간격 */
+      --space-xs:  0.25rem;
+      --space-sm:  0.5rem;
+      --space-md:  1rem;
+      --space-lg:  1.5rem;
+      --space-xl:  2rem;
+      --space-2xl: 3rem;
+
+      /* 모서리 */
+      --radius-sm:  6px;
+      --radius-md:  12px;
+      --radius-lg:  16px;
+
+      /* 그림자 */
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+
+      /* 전환 */
+      --transition-fast:   150ms ease;
+      --transition-normal: 250ms ease;
+    }
+
+    /* =========================================================
+       리셋 & 기본 설정
+    ========================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-base);
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--color-text-primary);
+      background-color: var(--color-bg);
+      min-height: 100vh;
+    }
+
+    /* 감소 모션 접근성 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* =========================================================
+       레이아웃
+    ========================================================= */
+    .page-wrapper {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+    }
+
+    /* =========================================================
+       헤더
+    ========================================================= */
+    .site-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .site-header__icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .site-header__title {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 700;
+      color: var(--color-text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .site-header__subtitle {
+      margin-top: var(--space-xs);
+      font-size: 0.95rem;
+      color: var(--color-text-secondary);
+    }
+
+    /* =========================================================
+       섹션 래퍼 (상태별 표시/숨김)
+    ========================================================= */
+    .section {
+      display: none;
+    }
+    .section.is-visible {
+      display: block;
+      animation: fade-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes fade-slide-up {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* =========================================================
+       드롭존 (idle 상태)
+    ========================================================= */
+    .drop-zone {
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      padding: var(--space-xl);
+      background-color: var(--color-bg-card);
+      border: 2px dashed var(--color-border-dashed);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition:
+        border-color var(--transition-normal),
+        background-color var(--transition-normal),
+        box-shadow var(--transition-normal);
+      text-align: center;
+      position: relative;
+    }
+
+    .drop-zone:hover,
+    .drop-zone:focus-visible {
+      border-color: var(--color-primary);
+      background-color: var(--color-primary-light);
+      box-shadow: var(--shadow-md);
+      outline: none;
+    }
+
+    .drop-zone.is-drag-over {
+      border-color: var(--color-primary);
+      background-color: var(--color-primary-light);
+      box-shadow: 0 0 0 4px var(--color-primary-border);
+    }
+
+    /* 드롭존 내부 오류 메시지 (파일 유효성 실패) */
+    .drop-zone-error {
+      display: none;
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--color-error-light);
+      border: 1px solid var(--color-error-border);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      color: var(--color-error);
+      width: 100%;
+      text-align: center;
+    }
+    .drop-zone-error.is-visible {
+      display: block;
+      animation: fade-in 0.2s ease both;
+    }
+
+    .drop-zone__upload-icon {
+      color: var(--color-primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .drop-zone__title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+
+    .drop-zone__subtitle {
+      font-size: 0.85rem;
+      color: var(--color-text-secondary);
+    }
+
+    /* 숨겨진 파일 입력 */
+    #file-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================
+       파일 정보 카드
+    ========================================================= */
+    .file-info-card {
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-lg);
+    }
+
+    .file-info-card__header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .file-info-card__icon {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      background-color: var(--color-primary-light);
+      border-radius: var(--radius-sm);
+      color: var(--color-primary);
+    }
+
+    .file-info-card__body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-info-card__name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-info-card__meta {
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    .file-info-card__change-btn {
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+      background: transparent;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .file-info-card__change-btn:hover {
+      color: var(--color-text-primary);
+      border-color: var(--color-text-secondary);
+      background-color: var(--color-bg);
+    }
+
+    .file-info-card__change-btn:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    /* 50페이지 초과 경고 */
+    .page-limit-warning {
+      display: none;
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--color-warning-light);
+      border: 1px solid #fcd34d;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: #92400e;
+    }
+    .page-limit-warning.is-visible {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .file-info-card__actions {
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--color-border);
+    }
+
+    /* =========================================================
+       주 버튼 (요약 시작)
+    ========================================================= */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      width: 100%;
+      padding: 0.75rem var(--space-lg);
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background-color: var(--color-primary);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+      transition:
+        background-color var(--transition-normal),
+        box-shadow var(--transition-normal),
+        transform var(--transition-fast);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--color-primary-hover);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 4px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-primary:focus-visible {
+      outline: 3px solid var(--color-primary);
+      outline-offset: 3px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 보조 버튼 (재설정/재시도) */
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      padding: 0.65rem var(--space-lg);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--color-text-primary);
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast),
+        box-shadow var(--transition-fast);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--color-bg);
+      border-color: var(--color-text-secondary);
+    }
+
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================
+       진행 섹션 (extracting / summarizing)
+    ========================================================= */
+    .progress-card {
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-xl);
+    }
+
+    .progress-card__title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: var(--space-lg);
+    }
+
+    /* 단계 목록 */
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    /* 단계 아이콘 (스피너 또는 체크) */
+    .step-icon {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-icon--pending {
+      border: 2px solid var(--color-border);
+      background: transparent;
+    }
+
+    .step-icon--active {
+      border: 2.5px solid var(--color-primary);
+      border-top-color: transparent;
+      background: transparent;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .step-icon--done {
+      background-color: var(--color-success-light);
+      border: 2px solid var(--color-success);
+      color: var(--color-success);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .step-label {
+      font-size: 0.95rem;
+      color: var(--color-text-secondary);
+    }
+
+    .step-label--active {
+      color: var(--color-text-primary);
+      font-weight: 500;
+    }
+
+    /* 서브 텍스트 (페이지 진행률 등) */
+    .step-sublabel {
+      font-size: 0.8rem;
+      color: var(--color-text-muted);
+      margin-left: calc(28px + var(--space-md));
+      margin-top: -6px;
+    }
+
+    /* 프로그레스 바 */
+    .progress-bar-wrap {
+      margin-top: var(--space-md);
+    }
+
+    .progress-bar-track {
+      height: 8px;
+      background-color: var(--color-border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background-color: var(--color-primary);
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.4s ease, background-color 0.4s ease;
+    }
+
+    .progress-bar-fill.is-complete {
+      background-color: var(--color-success);
+    }
+
+    .progress-bar-fill.is-pulsing {
+      animation: progress-pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes progress-pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.7; }
+    }
+
+    .progress-bar-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: var(--space-xs);
+      font-size: 0.8rem;
+      color: var(--color-text-muted);
+    }
+
+    /* =========================================================
+       오류 박스 (전역 오류 카드)
+    ========================================================= */
+    .error-card {
+      background-color: var(--color-error-light);
+      border: 1px solid var(--color-error-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+    }
+
+    .error-card__header {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .error-card__icon {
+      flex-shrink: 0;
+      color: var(--color-error);
+      margin-top: 1px;
+    }
+
+    .error-card__message {
+      font-size: 0.92rem;
+      color: #991b1b;
+      line-height: 1.6;
+    }
+
+    .error-card__actions {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================
+       결과 카드
+    ========================================================= */
+    .result-card {
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    /* 결과 헤더 */
+    .result-card__header {
+      padding: var(--space-lg) var(--space-xl);
+      background: linear-gradient(135deg, var(--color-primary-light) 0%, #f0f4ff 100%);
+      border-bottom: 1px solid var(--color-primary-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .result-card__success-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--color-success);
+      background-color: var(--color-success-light);
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid #6ee7b7;
+    }
+
+    .result-card__title {
+      font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+      font-weight: 700;
+      color: var(--color-text-primary);
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      margin-top: var(--space-sm);
+    }
+
+    .result-card__word-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      background-color: var(--color-bg);
+      border: 1px solid var(--color-border);
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-top: var(--space-xs);
+    }
+
+    /* 결과 본문 섹션들 */
+    .result-section-block {
+      padding: var(--space-lg) var(--space-xl);
+    }
+
+    .result-section-block + .result-section-block {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .result-section-block__label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-md);
+    }
+
+    .result-section-block__label-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* 핵심 포인트 목록 */
+    .key-points-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .key-points-list__item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 0.95rem;
+      color: var(--color-text-primary);
+      line-height: 1.6;
+    }
+
+    .key-points-list__number {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: var(--color-primary-light);
+      color: var(--color-primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    /* 주요 주제 태그 */
+    .topic-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .topic-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 14px;
+      background-color: var(--color-primary-light);
+      color: var(--color-primary);
+      border: 1px solid var(--color-primary-border);
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    /* 결론 블록 */
+    .conclusion-block {
+      background-color: var(--color-bg);
+      border-left: 3px solid var(--color-primary);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: var(--space-md) var(--space-lg);
+      font-size: 0.95rem;
+      color: var(--color-text-primary);
+      line-height: 1.75;
+    }
+
+    /* 결과 카드 하단 액션 */
+    .result-card__footer {
+      padding: var(--space-lg) var(--space-xl);
+      border-top: 1px solid var(--color-border);
+      background-color: var(--color-bg);
+      display: flex;
+      justify-content: center;
+    }
+
+    /* =========================================================
+       반응형
+    ========================================================= */
+    @media (max-width: 600px) {
+      .page-wrapper {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+      }
+
+      .result-card__header,
+      .result-section-block {
+        padding-left: var(--space-lg);
+        padding-right: var(--space-lg);
+      }
+
+      .result-card__footer {
+        padding: var(--space-md) var(--space-lg);
+      }
+
+      .btn-secondary {
+        font-size: 0.85rem;
+        padding: 0.6rem var(--space-md);
+      }
+    }
+
+    /* =========================================================
+       포커스 가시성 (전역)
+    ========================================================= */
+    :focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-wrapper">
+
+    <!-- =====================================================
+         헤더
+    ====================================================== -->
+    <header class="site-header" role="banner">
+      <div class="site-header__icon" aria-hidden="true">
+        <!-- PDF 아이콘 SVG -->
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+             stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+      </div>
+      <h1 class="site-header__title">PDF AI 요약기</h1>
+      <p class="site-header__subtitle">PDF 문서를 업로드하면 AI가 핵심 내용을 요약해드립니다</p>
+    </header>
+
+    <!-- =====================================================
+         메인 콘텐츠
+    ====================================================== -->
+    <main id="main-content" aria-live="polite" aria-atomic="false">
+
+      <!-- ── 1. idle 상태: 드롭존 ──────────────────────────── -->
+      <section
+        id="section-idle"
+        class="section is-visible"
+        role="region"
+        aria-label="파일 업로드 영역"
+      >
+        <div
+          id="drop-zone"
+          class="drop-zone"
+          role="button"
+          tabindex="0"
+          aria-label="PDF 파일 업로드 영역. 클릭하거나 Enter 키를 눌러 파일을 선택하세요."
+          aria-describedby="drop-zone-desc"
+        >
+          <!-- 실제 파일 입력 (드롭존 전체에 투명하게 오버레이) -->
+          <input
+            type="file"
+            id="file-input"
+            accept=".pdf,application/pdf"
+            aria-hidden="true"
+            tabindex="-1"
+          />
+
+          <!-- 업로드 아이콘 -->
+          <div class="drop-zone__upload-icon" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 16 12 12 8 16"/>
+              <line x1="12" y1="12" x2="12" y2="21"/>
+              <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+            </svg>
+          </div>
+
+          <p class="drop-zone__title">
+            PDF 파일을 여기에 드래그하거나 클릭하여 업로드하세요
+          </p>
+          <p id="drop-zone-desc" class="drop-zone__subtitle">
+            최대 10MB, 50페이지까지 지원
+          </p>
+
+          <!-- 드롭존 내 유효성 오류 -->
+          <p id="drop-zone-error" class="drop-zone-error" role="alert" aria-live="assertive"></p>
+        </div>
+      </section>
+
+      <!-- ── 2. file-selected 상태: 파일 정보 카드 ─────────── -->
+      <section
+        id="section-file-selected"
+        class="section"
+        role="region"
+        aria-label="선택된 파일 정보"
+      >
+        <div class="file-info-card">
+          <div class="file-info-card__header">
+            <!-- 파일 아이콘 -->
+            <div class="file-info-card__icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+            </div>
+            <div class="file-info-card__body">
+              <p id="file-name" class="file-info-card__name"></p>
+              <p id="file-meta" class="file-info-card__meta"></p>
+            </div>
+            <button
+              id="change-file-btn"
+              class="file-info-card__change-btn"
+              type="button"
+              aria-label="다른 파일 선택"
+            >다른 파일 선택</button>
+          </div>
+
+          <!-- 50페이지 초과 경고 -->
+          <div id="page-limit-warning" class="page-limit-warning" role="status" aria-live="polite">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="page-limit-text"></span>
+          </div>
+
+          <div class="file-info-card__actions">
+            <button id="summarize-btn" class="btn-primary" type="button" aria-label="PDF 요약 시작">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              요약 시작
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 3. extracting / summarizing 상태: 진행 카드 ───── -->
+      <section
+        id="section-progress"
+        class="section"
+        role="region"
+        aria-label="처리 진행 상태"
+        aria-live="polite"
+      >
+        <div class="progress-card">
+          <p class="progress-card__title">처리 중</p>
+
+          <ul class="step-list" role="list" aria-label="처리 단계">
+            <!-- 단계 1: 텍스트 추출 -->
+            <li class="step-item" id="step-1-item">
+              <div id="step-1-icon" class="step-icon step-icon--pending" aria-hidden="true"></div>
+              <span id="step-1-label" class="step-label">PDF 텍스트 추출 중...</span>
+            </li>
+            <li aria-hidden="true">
+              <p id="step-1-sublabel" class="step-sublabel"></p>
+            </li>
+
+            <!-- 단계 2: AI 요약 -->
+            <li class="step-item" id="step-2-item">
+              <div id="step-2-icon" class="step-icon step-icon--pending" aria-hidden="true"></div>
+              <span id="step-2-label" class="step-label">AI가 내용을 분석하는 중...</span>
+            </li>
+          </ul>
+
+          <!-- 프로그레스 바 -->
+          <div class="progress-bar-wrap">
+            <div
+              class="progress-bar-track"
+              role="progressbar"
+              aria-label="전체 진행률"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              id="progress-track"
+            >
+              <div id="progress-bar" class="progress-bar-fill"></div>
+            </div>
+            <div class="progress-bar-label">
+              <span id="progress-status-text">처리를 준비하는 중...</span>
+              <span id="progress-percent">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 4. error 상태: 오류 카드 ──────────────────────── -->
+      <section
+        id="section-error"
+        class="section"
+        role="region"
+        aria-label="오류 메시지"
+      >
+        <div class="error-card" role="alert" aria-live="assertive" aria-atomic="true">
+          <div class="error-card__header">
+            <div class="error-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <p id="error-message" class="error-card__message"></p>
+          </div>
+          <div class="error-card__actions">
+            <button id="retry-btn" class="btn-secondary" type="button" aria-label="다시 시도">
+              다시 시도
+            </button>
+            <button id="error-new-file-btn" class="btn-secondary" type="button" aria-label="새 파일 업로드">
+              새 파일 업로드
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 5. complete 상태: 요약 결과 카드 ──────────────── -->
+      <section
+        id="section-complete"
+        class="section"
+        role="region"
+        aria-label="PDF 요약 결과"
+        aria-live="polite"
+      >
+        <div class="result-card">
+          <!-- 결과 헤더 -->
+          <div class="result-card__header">
+            <div>
+              <span class="result-card__success-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                요약 완료
+              </span>
+              <h2 id="result-doc-title" class="result-card__title"></h2>
+            </div>
+            <span id="result-word-count" class="result-card__word-count" aria-label="문서 단어 수"></span>
+          </div>
+
+          <!-- 핵심 포인트 -->
+          <div class="result-section-block" role="region" aria-label="핵심 포인트">
+            <p class="result-section-block__label">
+              <span class="result-section-block__label-dot" style="background-color: var(--color-primary);" aria-hidden="true"></span>
+              핵심 포인트
+            </p>
+            <ol id="key-points-list" class="key-points-list" aria-label="핵심 포인트 목록"></ol>
+          </div>
+
+          <!-- 주요 주제 -->
+          <div class="result-section-block" role="region" aria-label="주요 주제">
+            <p class="result-section-block__label">
+              <span class="result-section-block__label-dot" style="background-color: var(--color-success);" aria-hidden="true"></span>
+              주요 주제
+            </p>
+            <div id="topic-tags" class="topic-tags" aria-label="주요 주제 태그"></div>
+          </div>
+
+          <!-- 결론 -->
+          <div class="result-section-block" role="region" aria-label="결론">
+            <p class="result-section-block__label">
+              <span class="result-section-block__label-dot" style="background-color: var(--color-warning);" aria-hidden="true"></span>
+              결론
+            </p>
+            <blockquote id="conclusion-block" class="conclusion-block"></blockquote>
+          </div>
+
+          <!-- 하단 액션 -->
+          <div class="result-card__footer">
+            <button id="reset-btn" class="btn-secondary" type="button" aria-label="새 파일 업로드하여 다시 요약하기">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 .49-4"/>
+              </svg>
+              다시 요약하기
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div><!-- /.page-wrapper -->
+
+  <!-- =====================================================
+       PDF.js CDN
+  ====================================================== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- =====================================================
+       인라인 JavaScript
+  ====================================================== -->
+  <script>
+    /* ===========================================================
+       PDF.js Worker 설정
+    =========================================================== */
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    /* ===========================================================
+       상태 머신
+       'idle' | 'file-selected' | 'extracting' | 'summarizing' | 'complete' | 'error'
+    =========================================================== */
+    let state = 'idle';
+    let currentFile = null;
+    let pdfDoc = null;
+    let lastError = null;
+    let totalPages = 0;
+
+    /* ===========================================================
+       XSS 방어 유틸리티
+    =========================================================== */
+    function escapeHtml(str) {
+      if (typeof str !== 'string') return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* ===========================================================
+       파일 크기 포맷
+    =========================================================== */
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    /* ===========================================================
+       섹션 전환 (상태 → DOM)
+    =========================================================== */
+    const SECTION_IDS = {
+      'idle':          'section-idle',
+      'file-selected': 'section-file-selected',
+      'extracting':    'section-progress',
+      'summarizing':   'section-progress',
+      'complete':      'section-complete',
+      'error':         'section-error',
+    };
+
+    function setState(newState) {
+      const prevSectionId = SECTION_IDS[state];
+      state = newState;
+
+      // 모든 섹션 숨김
+      Object.values(SECTION_IDS)
+        .filter((id, i, arr) => arr.indexOf(id) === i) // 중복 제거
+        .forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove('is-visible');
+        });
+
+      // 해당 섹션 표시
+      const targetId = SECTION_IDS[newState];
+      if (targetId) {
+        const el = document.getElementById(targetId);
+        if (el) {
+          // 같은 섹션을 재사용하는 전환(예: extracting → summarizing)일 때는
+          // 불필요한 리플로우와 애니메이션 재시작을 건너뜁니다.
+          if (targetId !== prevSectionId) {
+            void el.offsetWidth; // 애니메이션 재실행을 위한 리플로우
+          }
+          el.classList.add('is-visible');
+        }
+      }
+
+      // 파일 입력 비활성화 (처리 중)
+      const fileInput = document.getElementById('file-input');
+      fileInput.disabled = ['extracting', 'summarizing'].includes(newState);
+
+      // 포커스 관리
+      manageFocus(newState);
+    }
+
+    function manageFocus(newState) {
+      // 상태 전환 후 적절한 요소로 포커스 이동
+      requestAnimationFrame(() => {
+        switch (newState) {
+          case 'file-selected':
+            document.getElementById('summarize-btn')?.focus();
+            break;
+          case 'complete':
+            document.getElementById('section-complete')?.focus();
+            break;
+          case 'error':
+            document.getElementById('section-error')?.focus();
+            break;
+          case 'idle':
+            document.getElementById('drop-zone')?.focus();
+            break;
+        }
+      });
+    }
+
+    /* ===========================================================
+       프로그레스 바 업데이트
+    =========================================================== */
+    function setProgress(percent, statusText, isPulsing = false, isComplete = false) {
+      const bar     = document.getElementById('progress-bar');
+      const track   = document.getElementById('progress-track');
+      const pct     = document.getElementById('progress-percent');
+      const statusEl = document.getElementById('progress-status-text');
+
+      bar.style.width = percent + '%';
+      pct.textContent = Math.round(percent) + '%';
+      track.setAttribute('aria-valuenow', Math.round(percent));
+
+      if (statusEl) statusEl.textContent = statusText;
+
+      bar.classList.toggle('is-pulsing', isPulsing);
+      bar.classList.toggle('is-complete', isComplete);
+    }
+
+    /* ===========================================================
+       단계 아이콘 업데이트
+    =========================================================== */
+    // state: 'pending' | 'active' | 'done'
+    function setStepState(stepNum, stepState, labelText) {
+      const icon  = document.getElementById('step-' + stepNum + '-icon');
+      const label = document.getElementById('step-' + stepNum + '-label');
+
+      if (!icon || !label) return;
+
+      icon.className = 'step-icon step-icon--' + stepState;
+      icon.innerHTML = '';
+
+      if (stepState === 'done') {
+        icon.innerHTML = '✓';
+      }
+
+      label.className = 'step-label' + (stepState === 'active' ? ' step-label--active' : '');
+      if (labelText) label.textContent = labelText;
+    }
+
+    function setStep1Sublabel(text) {
+      const el = document.getElementById('step-1-sublabel');
+      if (el) el.textContent = text || '';
+    }
+
+    /* ===========================================================
+       파일 유효성 검사
+    =========================================================== */
+    function validateFile(file) {
+      if (!file) return '파일을 선택해 주세요.';
+
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) return 'PDF 파일만 업로드할 수 있습니다.';
+
+      const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+      if (file.size > MAX_SIZE) {
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        return '파일 크기는 10MB 이하여야 합니다. (현재: ' + sizeMB + 'MB)';
+      }
+
+      return null; // 유효
+    }
+
+    /* ===========================================================
+       파일 선택 처리
+    =========================================================== */
+    function handleFile(file) {
+      const errorEl = document.getElementById('drop-zone-error');
+
+      // 기존 오류 초기화
+      errorEl.textContent = '';
+      errorEl.classList.remove('is-visible');
+
+      const validationError = validateFile(file);
+      if (validationError) {
+        errorEl.textContent = validationError;
+        errorEl.classList.add('is-visible');
+        console.warn('[PDF 요약기] 파일 유효성 오류:', validationError);
+        return;
+      }
+
+      currentFile = file;
+
+      // 파일 정보 카드 채우기 (페이지 수는 PDF 로드 후 업데이트)
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('file-meta').textContent = formatFileSize(file.size) + ' · 페이지 수 로드 중...';
+
+      // 50페이지 경고 초기 숨김
+      document.getElementById('page-limit-warning').classList.remove('is-visible');
+
+      setState('file-selected');
+
+      // 백그라운드에서 PDF 로드하여 페이지 수 표시
+      loadPdfMetadata(file);
+    }
+
+    /* ===========================================================
+       PDF 메타데이터 로드 (페이지 수 표시 목적)
+    =========================================================== */
+    async function loadPdfMetadata(file) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        totalPages = pdfDoc.numPages;
+
+        const pagesToProcess = Math.min(totalPages, 50);
+        const metaText = formatFileSize(file.size) + ' · ' + totalPages + '페이지';
+        document.getElementById('file-meta').textContent = metaText;
+
+        // 50페이지 초과 경고
+        if (totalPages > 50) {
+          document.getElementById('page-limit-text').textContent =
+            '페이지가 ' + totalPages + '개입니다. 처음 50페이지만 분석합니다.';
+          document.getElementById('page-limit-warning').classList.add('is-visible');
+        }
+
+        console.info('[PDF 요약기] 메타데이터 로드 완료. 총 페이지:', totalPages, '/ 처리 예정:', pagesToProcess);
+      } catch (err) {
+        console.warn('[PDF 요약기] 메타데이터 로드 실패 (무시됨):', err.message);
+        document.getElementById('file-meta').textContent = formatFileSize(file.size);
+      }
+    }
+
+    /* ===========================================================
+       PDF 텍스트 추출
+    =========================================================== */
+    async function extractTextFromPDF(file) {
+      let doc = pdfDoc;
+
+      // 아직 문서가 로드되지 않았으면 새로 로드
+      if (!doc) {
+        const arrayBuffer = await file.arrayBuffer();
+        doc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        pdfDoc = doc;
+        totalPages = doc.numPages;
+      }
+
+      const pagesToProcess = Math.min(totalPages, 50);
+      const pageTexts = [];
+
+      for (let i = 1; i <= pagesToProcess; i++) {
+        const page = await doc.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str).join(' ');
+        pageTexts.push(pageText);
+
+        // 진행률 업데이트: 0% ~ 55% 구간
+        const pct = (i / pagesToProcess) * 55;
+        setProgress(
+          pct,
+          'PDF 텍스트 추출 중... ' + i + '/' + pagesToProcess + ' 페이지',
+          false,
+          false
+        );
+        setStep1Sublabel(i + ' / ' + pagesToProcess + ' 페이지 처리됨');
+      }
+
+      return pageTexts.join('\n\n');
+    }
+
+    /* ===========================================================
+       API 호출: /api/summarize
+    =========================================================== */
+    async function summarizeText(text) {
+      let response;
+      try {
+        response = await fetch('/api/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+      } catch (networkErr) {
+        throw new Error('서버에 연결할 수 없습니다. 네트워크를 확인해 주세요.');
+      }
+
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('서버 응답을 처리할 수 없습니다.');
+      }
+
+      if (!response.ok) {
+        const serverMsg = data?.error || '';
+        if (serverMsg) throw new Error(serverMsg);
+
+        switch (response.status) {
+          case 400: throw new Error('텍스트 내용이 비어 있거나 너무 짧습니다.');
+          case 401: throw new Error('API 키가 유효하지 않습니다. 서버 설정을 확인해 주세요.');
+          case 402: throw new Error('OpenRouter 크레딧이 부족합니다. 충전 후 다시 시도해 주세요.');
+          case 429: throw new Error('요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+          case 500: throw new Error('서버 설정 오류가 발생했습니다. 관리자에게 문의하세요.');
+          case 502: throw new Error('AI 서비스 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+          case 503: throw new Error('AI 모델이 일시적으로 사용 불가 상태입니다. 잠시 후 다시 시도해 주세요.');
+          default:  throw new Error('AI 서비스가 일시적으로 사용 불가 상태입니다. 잠시 후 다시 시도해 주세요.');
+        }
+      }
+
+      return data;
+    }
+
+    /* ===========================================================
+       요약 결과 렌더링
+    =========================================================== */
+    function renderResult(data) {
+      // 제목
+      const docTitle = data.title || '요약 결과';
+      document.getElementById('result-doc-title').textContent = docTitle;
+
+      // 단어 수
+      const wordCountEl = document.getElementById('result-word-count');
+      if (data.wordCount) {
+        wordCountEl.textContent = '약 ' + data.wordCount.toLocaleString('ko-KR') + '단어';
+        wordCountEl.style.display = '';
+      } else {
+        wordCountEl.style.display = 'none';
+      }
+
+      // 핵심 포인트
+      const keyPointsList = document.getElementById('key-points-list');
+      keyPointsList.innerHTML = '';
+      const points = Array.isArray(data.keyPoints) ? data.keyPoints : [];
+      points.forEach((point, idx) => {
+        const li = document.createElement('li');
+        li.className = 'key-points-list__item';
+        li.innerHTML =
+          '<span class="key-points-list__number" aria-hidden="true">' + (idx + 1) + '</span>' +
+          '<span>' + escapeHtml(String(point)) + '</span>';
+        keyPointsList.appendChild(li);
+      });
+
+      // 주요 주제
+      const topicTagsEl = document.getElementById('topic-tags');
+      topicTagsEl.innerHTML = '';
+      const topics = Array.isArray(data.mainTopics) ? data.mainTopics : [];
+      topics.forEach(topic => {
+        const span = document.createElement('span');
+        span.className = 'topic-tag';
+        span.textContent = String(topic);
+        topicTagsEl.appendChild(span);
+      });
+
+      // 결론
+      const conclusionEl = document.getElementById('conclusion-block');
+      conclusionEl.textContent = data.conclusion || '';
+    }
+
+    /* ===========================================================
+       메인 요약 흐름
+    =========================================================== */
+    async function handleSummarize() {
+      if (!currentFile) return;
+
+      lastError = null;
+
+      // ── Step 1: 텍스트 추출 ──────────────────────────────────
+      setState('extracting');
+      setStepState(1, 'active', 'PDF 텍스트 추출 중...');
+      setStepState(2, 'pending', 'AI가 내용을 분석하는 중...');
+      setProgress(5, '파일을 읽는 중...', false, false);
+
+      let extractedText;
+      try {
+        extractedText = await extractTextFromPDF(currentFile);
+      } catch (err) {
+        console.error('[PDF 요약기] 텍스트 추출 오류:', err);
+        showError('텍스트를 추출하는 중 오류가 발생했습니다: ' + err.message, { canRetry: false });
+        return;
+      }
+
+      // 추출된 텍스트 유효성 검사
+      const cleanText = extractedText.trim();
+      if (cleanText.length < 100) {
+        const msg = cleanText.length === 0
+          ? '텍스트를 추출할 수 없습니다. 이미지 기반 PDF는 지원되지 않습니다.'
+          : '텍스트를 추출할 수 없습니다. 다른 PDF를 시도해 주세요.';
+        console.warn('[PDF 요약기] 추출 텍스트 부족:', cleanText.length, '자');
+        showError(msg, { canRetry: false });
+        return;
+      }
+
+      // 50,000자 초과 시 앞부분 truncate
+      const textToSend = cleanText.length > 50000 ? cleanText.slice(0, 50000) : cleanText;
+      console.info('[PDF 요약기] 추출 완료:', textToSend.length, '자');
+
+      setStepState(1, 'done', 'PDF 텍스트 추출 완료');
+      setStep1Sublabel('');
+      setProgress(60, '텍스트 추출 완료. AI 분석 시작...', false, false);
+
+      // ── Step 2: AI 요약 ──────────────────────────────────────
+      setState('summarizing');
+      setStepState(1, 'done', 'PDF 텍스트 추출 완료');
+      setStepState(2, 'active', 'AI가 내용을 분석하는 중...');
+      setProgress(65, 'AI가 요약을 생성하는 중...', true, false);
+
+      let summaryData;
+      try {
+        summaryData = await summarizeText(textToSend);
+      } catch (err) {
+        console.error('[PDF 요약기] AI 요약 오류:', err);
+        showError(err.message, { canRetry: true });
+        return;
+      }
+
+      // ── 완료 ─────────────────────────────────────────────────
+      setStepState(2, 'done', 'AI 분석 완료');
+      setProgress(100, '요약이 완료되었습니다!', false, true);
+
+      console.info('[PDF 요약기] 요약 완료:', summaryData);
+
+      // 짧은 딜레이 후 결과 표시 (완료 시각 효과)
+      setTimeout(() => {
+        renderResult(summaryData);
+        setState('complete');
+      }, 600);
+    }
+
+    /* ===========================================================
+       오류 표시
+    =========================================================== */
+    function showError(message, options = {}) {
+      lastError = message;
+      document.getElementById('error-message').textContent = message;
+
+      const retryBtn = document.getElementById('retry-btn');
+      if (options.canRetry === false) {
+        retryBtn.style.display = 'none';
+      } else {
+        retryBtn.style.display = '';
+      }
+
+      setState('error');
+    }
+
+    /* ===========================================================
+       초기화 (idle 상태로 리셋)
+    =========================================================== */
+    function resetToIdle() {
+      currentFile = null;
+      pdfDoc = null;
+      lastError = null;
+      totalPages = 0;
+
+      // 파일 input 초기화
+      const fileInput = document.getElementById('file-input');
+      fileInput.value = '';
+      fileInput.disabled = false;
+
+      // 드롭존 오류 초기화
+      const dropZoneError = document.getElementById('drop-zone-error');
+      dropZoneError.textContent = '';
+      dropZoneError.classList.remove('is-visible');
+
+      // 프로그레스 초기화
+      setProgress(0, '처리를 준비하는 중...', false, false);
+      setStepState(1, 'pending', 'PDF 텍스트 추출 중...');
+      setStepState(2, 'pending', 'AI가 내용을 분석하는 중...');
+      setStep1Sublabel('');
+
+      // 결과 초기화
+      document.getElementById('key-points-list').innerHTML = '';
+      document.getElementById('topic-tags').innerHTML = '';
+      document.getElementById('conclusion-block').textContent = '';
+      document.getElementById('result-doc-title').textContent = '';
+
+      setState('idle');
+    }
+
+    /* ===========================================================
+       드래그 앤 드롭 이벤트
+    =========================================================== */
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('drop-zone');
+
+      // 브라우저 기본 드롭 동작 방지 (전역)
+      document.addEventListener('dragover', e => e.preventDefault());
+      document.addEventListener('drop', e => e.preventDefault());
+
+      dropZone.addEventListener('dragenter', e => {
+        e.preventDefault();
+        dropZone.classList.add('is-drag-over');
+      });
+
+      dropZone.addEventListener('dragleave', e => {
+        // relatedTarget이 드롭존 내부가 아닐 때만 제거
+        if (!dropZone.contains(e.relatedTarget)) {
+          dropZone.classList.remove('is-drag-over');
+        }
+      });
+
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('is-drag-over');
+      });
+
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('is-drag-over');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      // 키보드 접근성: Enter / Space 로 파일 선택 열기
+      dropZone.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          document.getElementById('file-input').click();
+        }
+      });
+    }
+
+    /* ===========================================================
+       이벤트 바인딩 (DOMContentLoaded)
+    =========================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+
+      setupDragAndDrop();
+
+      // 파일 input 변경
+      document.getElementById('file-input').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      // 드롭존 클릭 → 파일 input 클릭 (input이 오버레이로 처리하므로 중복 방지)
+      // (file-input이 position:absolute로 드롭존 전체를 덮고 있음)
+
+      // 요약 시작 버튼
+      document.getElementById('summarize-btn').addEventListener('click', () => {
+        handleSummarize();
+      });
+
+      // 다른 파일 선택
+      document.getElementById('change-file-btn').addEventListener('click', () => {
+        resetToIdle();
+        // 짧은 딜레이 후 파일 다이얼로그 열기
+        setTimeout(() => {
+          document.getElementById('file-input').click();
+        }, 100);
+      });
+
+      // 오류 상태 → 재시도
+      document.getElementById('retry-btn').addEventListener('click', () => {
+        if (currentFile) {
+          handleSummarize();
+        } else {
+          resetToIdle();
+        }
+      });
+
+      // 오류 상태 → 새 파일 업로드
+      document.getElementById('error-new-file-btn').addEventListener('click', () => {
+        resetToIdle();
+      });
+
+      // 결과 → 다시 요약하기
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        resetToIdle();
+      });
+
+    });
+  </script>
+</body>
+</html>
